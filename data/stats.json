@@ -1,0 +1,25 @@
+{
+  "total_videos": 1090,
+  "planting_videos": 641,
+  "food_videos": 224,
+  "travelogue_videos": 225,
+  "needs_enhancement_count": 427,
+  "sub_categories": {
+    "🌸 绿化苗木与名贵花卉": 29,
+    "🌱 中药材与芳香蜜源植物": 13,
+    "🍄 粮油菌菇与中药材": 28,
+    "🍎 果树修剪与管理": 135,
+    "🥬 蔬菜瓜果栽培": 237,
+    "🍄 粮油菌菇与药材": 87,
+    "🌶️ 香料调料与木本油料": 5,
+    "🛡️ 育苗嫁接与植保水肥": 82,
+    "🌼 花卉茶树与竹木": 25,
+    "🥫 农产品深加工与腌制烘干": 99,
+    "🍜 地方特色小吃与面点": 93,
+    "🥘 农家乡土菜肴与宴席": 32,
+    "🏔️ Natural Wonders & Island Adventures (山川与海岛)": 39,
+    "🏛️ Historic Cities & Cultural Landmarks (名城与古迹)": 145,
+    "🎭 Ethnic Odyssey & Folk Heritage (民族风情与人文)": 41
+  },
+  "public_url": "https://gengwuli.github.io/nongguang-academy/"
+}

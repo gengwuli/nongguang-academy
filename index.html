@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="农广学堂" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>农广学堂 — 种植 · 美食 · Travelogue</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg-elevated: #212121;
+      --bg-pill: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f1f1;
+      --text-muted: #aaaaaa;
+      --yt-red: #ff0033;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* overflow-x: clip 防止横向溢出且不破坏 position: sticky */
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================
+       全局顶部一体化置顶坞：
+       [1] YouTube 播放器 (最上方)
+       [2] 搜索栏 + 一级分类 + 二级子分类胶囊 (紧贴播放器下方一同置顶)
+       ===================================================== */
+    .top-sticky-dock {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      width: 100%;
+      background: rgba(15, 15, 15, 0.98);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .header {
+      height: 46px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+    }
+
+    .sticky-cats-bar {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-badge {
+      background: var(--yt-red);
+      color: #fff;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      background: #181818;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      padding: 0 12px;
+      height: 32px;
+    }
+
+    .search-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .search-clear {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+    }
+
+    .qr-btn {
+      margin-left: auto;
+      background: var(--bg-pill);
+      color: var(--text);
+      border: none;
+      border-radius: 99px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* =====================================================
+       YouTube 形式置顶播放器 (位于置顶坞最上方 + 底部可收起迷你条)
+       ===================================================== */
+    .yt-sticky-shell {
+      display: none;
+      width: 100%;
+      background: #000;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .yt-sticky-shell.open {
+      display: block;
+    }
+
+    /* 当切换为 YouTube 底部迷你悬浮窗 (Miniplayer) 模式时 */
+    .yt-sticky-shell.mini-mode {
+      position: fixed;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: calc(54px + env(safe-area-inset-bottom));
+      z-index: 160;
+      background: #1f1f1f;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (min-width: 769px) {
+      .yt-sticky-shell.mini-mode {
+        left: auto;
+        right: 20px;
+        bottom: 20px;
+        width: 380px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    .yt-player-container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      background: #000;
+    }
+
+    .yt-video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 56vh;
+      background: #000;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (max-width: 768px) {
+      .yt-video-stage {
+        max-height: 36vh;
+      }
+    }
+
+    .yt-video-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+
+    /* Miniplayer 布局下的小视频窗 + 右侧标题与播放/关闭按钮 */
+    .yt-mini-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      height: 58px;
+      cursor: pointer;
+    }
+
+    .yt-sticky-shell.mini-mode .yt-player-container {
+      display: flex;
+      align-items: center;
+      max-width: 100%;
+      background: #1f1f1f;
+    }
+
+    .yt-sticky-shell.mini-mode .yt-video-stage {
+      width: 104px;
+      height: 58px;
+      aspect-ratio: 16 / 9;
+      flex-shrink: 0;
+    }
+
+    .yt-sticky-shell.mini-mode .yt-hud,
+    .yt-sticky-shell.mini-mode .yt-bottom-progress-edge {
+      display: none !important;
+    }
+
+    .yt-sticky-shell.mini-mode .yt-mini-bar {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .yt-mini-title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-mini-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================
+       YouTube 原生风格内嵌 HUD 控制层
+       ===================================================== */
+    .yt-hud {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.45);
+      opacity: 1;
+      transition: opacity 0.2s ease;
+      z-index: 10;
+    }
+
+    .yt-hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 顶部栏：左下收起箭头 (Miniplayer) + 标题 + 右侧倍速/画中画/关闭 */
+    .yt-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
+    }
+
+    .yt-icon-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .yt-icon-btn:active {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .yt-icon-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    }
+
+    .yt-hud-title {
+      flex: 1;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .yt-speed-pill {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* YouTube 标志性中央三圆键：快退10秒 | 播放/暂停 | 快进10秒 */
+    .yt-hud-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+    }
+
+    .yt-center-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.52);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .yt-center-btn.main-play {
+      width: 60px;
+      height: 60px;
+      background: rgba(0, 0, 0, 0.6);
+    }
+
+    .yt-center-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .yt-center-btn svg {
+      width: 26px;
+      height: 26px;
+      fill: #fff;
+    }
+
+    .yt-center-btn.main-play svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    /* YouTube 底部时间与全屏栏 */
+    .yt-hud-bottom {
+      display: flex;
+      flex-direction: column;
+      padding: 0 12px 8px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0%, transparent 100%);
+    }
+
+    .yt-time-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .yt-time-text {
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .yt-time-text .dur {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* YouTube 红色进度条 (带可拖拽小红点) */
+    .yt-scrubber-wrap {
+      position: relative;
+      width: 100%;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .yt-track-bg {
+      position: relative;
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 99px;
+      overflow: visible;
+    }
+
+    .yt-scrubber-wrap:hover .yt-track-bg {
+      height: 5px;
+    }
+
+    .yt-track-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: var(--yt-red);
+      border-radius: 99px;
+    }
+
+    .yt-scrubber-dot {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--yt-red);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    .yt-range-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* 当 HUD 隐藏时，播放器最底边保留 YouTube 标志性 2px 红色进度细线 */
+    .yt-bottom-progress-edge {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.2);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .yt-bottom-progress-edge-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--yt-red);
+    }
+
+    /* YouTube 双击左/右侧半圆波纹快进动画 */
+    .yt-ripple {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 42%;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      gap: 4px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 15;
+    }
+
+    .yt-ripple.left {
+      left: 0;
+      border-top-right-radius: 50% 100%;
+      border-bottom-right-radius: 50% 100%;
+    }
+
+    .yt-ripple.right {
+      right: 0;
+      border-top-left-radius: 50% 100%;
+      border-bottom-left-radius: 50% 100%;
+    }
+
+    .yt-ripple.show {
+      opacity: 1;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 14px 82px;
+    }
+
+    /* YouTube 风格顶部胶囊导航栏 (置顶于播放器与搜索栏下方) */
+    .main-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .main-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .main-tab {
+      padding: 5px 12px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .main-tab.active {
+      background: #f1f1f1;
+      color: #0f0f0f;
+      font-weight: 600;
+    }
+
+    .sub-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0;
+      margin: 0;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .sub-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sub-pill {
+      padding: 4px 11px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: none;
+    }
+
+    .sub-pill.active {
+      background: var(--yt-red);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .count-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* 视频列表 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: transparent;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .card.playing .thumb {
+      outline: 2px solid var(--yt-red);
+    }
+
+    .thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #1a1a1a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .duration {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      background: rgba(0, 0, 0, 0.84);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .card-info {
+      padding: 8px 2px 4px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.38;
+      margin-bottom: 4px;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-desc {
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #8e8e8e;
+      margin: 3px 0 5px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    mark.hl {
+      background: rgba(255, 196, 0, 0.24);
+      color: #ffd54f;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    /* YouTube 风格手机底部导航栏 */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 170;
+      background: #0f0f0f;
+      border-top: 1px solid var(--border);
+      padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+      justify-content: space-around;
+    }
+
+    .b-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+
+    .b-item.active {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 250;
+      padding: 20px;
+    }
+    .modal.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--bg-elevated);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      .qr-btn {
+        display: none;
+      }
+      .bottom-nav {
+        display: flex;
+      }
+      .container {
+        padding: 8px 12px 76px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .thumb {
+        width: 148px;
+        flex-shrink: 0;
+        border-radius: 8px;
+      }
+      .card-info {
+        padding: 2px 0 0;
+        flex: 1;
+        min-width: 0;
+      }
+      .card-title {
+        font-size: 13.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================
+       全局顶部一体化置顶区 (.top-sticky-dock)：
+       1. 最上方：YouTube 播放器
+       2. 紧贴播放器下方：搜索栏 + 4大主栏目 + 子分类胶囊
+       下拉浏览列表时，播放器、搜索栏、分类栏全部一同固定在顶部！
+       ===================================================== -->
+  <div class="top-sticky-dock">
+    <section class="yt-sticky-shell" id="playerShell">
+    <div class="yt-player-container">
+      <div class="yt-video-stage" id="videoBox" onclick="onStageTap(event)">
+        <video id="mainVideoPlayer" playsinline webkit-playsinline preload="metadata"></video>
+
+        <!-- YouTube 风格双击左/右侧半圆波纹提示 -->
+        <div class="yt-ripple left" id="rippleLeft">
+          <span style="font-size:18px;">«</span>
+          <span id="rippleLeftText">快退 10 秒</span>
+        </div>
+        <div class="yt-ripple right" id="rippleRight">
+          <span style="font-size:18px;">»</span>
+          <span id="rippleRightText">快进 10 秒</span>
+        </div>
+
+        <!-- YouTube 风格内嵌 HUD 控制层 -->
+        <div class="yt-hud" id="hudOverlay">
+          <!-- 顶部栏：左下角收起为迷你条 (⌄) + 标题 + 倍速 + 画中画 + 关闭 -->
+          <div class="yt-hud-top" onclick="event.stopPropagation()">
+            <button class="yt-icon-btn" onclick="toggleMiniMode(true)" title="收起为迷你悬浮条">
+              <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+            </button>
+            <div class="yt-hud-title" id="playerTitle">视频标题</div>
+            <button class="yt-speed-pill" id="speedBtn" onclick="cycleSpeed()">1x</button>
+            <button class="yt-icon-btn" onclick="togglePiP()" title="画中画">
+              <svg viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z"/></svg>
+            </button>
+            <button class="yt-icon-btn" onclick="closePlayer()" title="关闭播放器">
+              <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+
+          <!-- 中央 YouTube 标志性三圆键：快退 10s | 播放/暂停 | 快进 10s -->
+          <div class="yt-hud-center" onclick="event.stopPropagation()">
+            <button class="yt-center-btn" onclick="seekBy(-10)" title="快退 10 秒">
+              <svg viewBox="0 0 24 24">
+                <path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                <text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="sans-serif">10</text>
+              </svg>
+            </button>
+
+            <button class="yt-center-btn main-play" id="centerPlayBtn" onclick="togglePlay()" title="播放/暂停">
+              <svg id="playSvgIcon" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+            </button>
+
+            <button class="yt-center-btn" onclick="seekBy(10)" title="快进 10 秒">
+              <svg viewBox="0 0 24 24">
+                <path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/>
+                <text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="sans-serif">10</text>
+              </svg>
+            </button>
+          </div>
+
+          <!-- 底部栏：左时间戳 (04:12 / 26:40) + 右全屏按钮 + 底部红色可拖拽进度条 -->
+          <div class="yt-hud-bottom" onclick="event.stopPropagation()">
+            <div class="yt-time-row">
+              <div class="yt-time-text">
+                <span id="timeCur">0:00</span>
+                <span class="dur"> / <span id="timeDur">0:00</span></span>
+              </div>
+              <button class="yt-icon-btn" onclick="enterFull()" title="全屏">
+                <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+              </button>
+            </div>
+            <div class="yt-scrubber-wrap">
+              <div class="yt-track-bg">
+                <div class="yt-track-fill" id="trackFill"></div>
+                <div class="yt-scrubber-dot" id="scrubberDot"></div>
+              </div>
+              <input
+                type="range"
+                class="yt-range-input"
+                id="progressSlider"
+                min="0"
+                max="1000"
+                value="0"
+                oninput="onSliderInput(this.value)"
+                onchange="onSliderChange(this.value)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD 隐藏时依然在播放器最底沿保留的 YouTube 红色细进度线 -->
+        <div class="yt-bottom-progress-edge">
+          <div class="yt-bottom-progress-edge-fill" id="edgeProgressFill"></div>
+        </div>
+      </div>
+
+      <!-- YouTube 底部迷你播放条模式右侧信息栏（点击可展开回顶部大屏） -->
+      <div class="yt-mini-bar" onclick="toggleMiniMode(false)">
+        <div class="yt-mini-title" id="miniTitle">视频标题</div>
+        <button class="yt-mini-btn" onclick="event.stopPropagation(); togglePlay()">
+          <svg id="miniPlaySvg" width="22" height="22" viewBox="0 0 24 24" fill="#fff">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+        </button>
+        <button class="yt-mini-btn" onclick="event.stopPropagation(); closePlayer()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff">
+            <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    </section>
+
+    <!-- 紧贴播放器下方的置顶搜索栏 -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo" onclick="selectCategory('all')">
+          <span class="logo-badge">▶</span>
+          <span>农广学堂</span>
+        </div>
+        <div class="search-wrap">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="全库内容深搜（臭豆腐、海蛎煎、桂花、金银花、大理、Beijing）..."
+            oninput="onSearchInput()"
+          />
+          <button class="search-clear" id="searchClearBtn" onclick="clearSearch()">✕</button>
+        </div>
+        <button class="qr-btn" onclick="document.getElementById('qrModal').classList.add('open')">📱 手机扫码</button>
+      </div>
+    </header>
+
+    <!-- 紧贴搜索栏下方的置顶分类区（主栏目 + 二级胶囊） -->
+    <div class="sticky-cats-bar">
+      <div class="main-tabs" id="mainTabs">
+        <button class="main-tab active" data-cat="all" onclick="selectCategory('all')">全部</button>
+        <button class="main-tab" data-cat="planting" onclick="selectCategory('planting')">🌱 种植技术</button>
+        <button class="main-tab" data-cat="food" onclick="selectCategory('food')">🍲 乡村美食</button>
+        <button class="main-tab" data-cat="travelogue" onclick="selectCategory('travelogue')">🌍 Travelogue</button>
+      </div>
+      <div class="sub-pills" id="subPills"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="count-row">
+      <span id="listTitle">全部视频</span>
+      <span id="countText">加载中...</span>
+    </div>
+
+    <div class="grid" id="videoGrid"></div>
+  </main>
+
+  <!-- 手机端底部 YouTube 风格四栏导航 -->
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="b-item active" data-cat="all" onclick="selectCategory('all')">
+      <span style="font-size:17px;">🏠</span>
+      <span>首页</span>
+    </div>
+    <div class="b-item" data-cat="planting" onclick="selectCategory('planting')">
+      <span style="font-size:17px;">🌱</span>
+      <span>种植</span>
+    </div>
+    <div class="b-item" data-cat="food" onclick="selectCategory('food')">
+      <span style="font-size:17px;">🍲</span>
+      <span>美食</span>
+    </div>
+    <div class="b-item" data-cat="travelogue" onclick="selectCategory('travelogue')">
+      <span style="font-size:17px;">🌍</span>
+      <span>Travelogue</span>
+    </div>
+  </nav>
+
+  <!-- 手机扫码弹窗 -->
+  <div class="modal" id="qrModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card">
+      <div style="font-weight:700; margin-bottom:10px;">📱 手机扫码直接看</div>
+      <img
+        src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=https%3A%2F%2Fgengwuli.github.io%2Fnongguang-academy%2F"
+        alt="QR"
+        style="width:180px; height:180px; border-radius:8px; background:#fff; padding:8px;"
+      />
+      <div style="font-size:12px; color:var(--text-muted); margin:10px 0; word-break:break-all;">
+        https://gengwuli.github.io/nongguang-academy/
+      </div>
+      <button class="yt-speed-pill" onclick="document.getElementById('qrModal').classList.remove('open')">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    let catalog = [];
+    let currentCat = 'all';
+    let currentSub = 'all';
+    let currentVideoId = null;
+    let currentHls = null;
+    const speeds = [1.0, 1.25, 1.5, 2.0];
+    let speedIdx = 0;
+    let hudTimer = null;
+    let isScrubbing = false;
+    let lastTapTime = 0;
+    const isStaticCloud = location.hostname.endsWith('github.io') || location.hostname.endsWith('pages.dev') || location.hostname.endsWith('vercel.app');
+
+    const PLAY_PATH = '<path d="M8 5v14l11-7z"/>';
+    const PAUSE_PATH = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+
+    const subOptions = {
+      all: [
+        { key: 'all', label: '全部精选' },
+        { key: 'crop_guihua', label: '🌼 桂花种植' },
+        { key: 'crop_jinyinhua', label: '🌿 金银花种植' },
+        { key: 'early_trv', label: '🕰️ Travelogue 1993-2010 早期经典' },
+        { key: '🌸 绿化苗木与名贵花卉', label: '🌸 花卉盆景' },
+        { key: '🌱 中药材与芳香蜜源植物', label: '🌱 中药材' },
+        { key: '🍎 果树修剪与管理', label: '🍎 果树' },
+        { key: '🥬 蔬菜瓜果栽培', label: '🥬 蔬菜瓜果' },
+        { key: '🥘 农家乡土菜肴与宴席', label: '🥘 农家菜肴' },
+        { key: '🍜 地方特色小吃与面点', label: '🍜 特色小吃' }
+      ],
+      planting: [
+        { key: 'all', label: '全部种植' },
+        { key: 'crop_guihua', label: '🌼 桂花种植' },
+        { key: 'crop_jinyinhua', label: '🌿 金银花种植' },
+        { key: '🌸 绿化苗木与名贵花卉', label: '🌸 花卉盆景' },
+        { key: '🌱 中药材与芳香蜜源植物', label: '🌱 中药材' },
+        { key: '🥬 蔬菜瓜果栽培', label: '🥬 蔬菜瓜果' },
+        { key: '🍎 果树修剪与管理', label: '🍎 果树修剪' },
+        { key: '🌼 花卉茶树与竹木', label: '🌼 茶树竹木' },
+        { key: '🍄 粮油菌菇与中药材', label: '🍄 菌菇粮油' },
+        { key: '🌶️ 香料调料与木本油料', label: '🌶️ 香料油料' },
+        { key: '🛡️ 育苗嫁接与植保水肥', label: '🛡️ 育苗植保' }
+      ],
+      food: [
+        { key: 'all', label: '全部美食' },
+        { key: '🥘 农家乡土菜肴与宴席', label: '🥘 农家菜肴与宴席' },
+        { key: '🥫 农产品深加工与腌制烘干', label: '🥫 腌制与深加工' },
+        { key: '🍜 地方特色小吃与面点', label: '🍜 特色小吃与面点' }
+      ],
+      travelogue: [
+        { key: 'all', label: '全部 Travelogue' },
+        { key: 'early_trv', label: '🕰️ 1993-2010 早期经典' },
+        { key: 'yr_2011', label: '📅 2011年' },
+        { key: 'yr_2012', label: '📅 2012年' },
+        { key: 'yr_2013', label: '📅 2013-2014年' },
+        { key: '🏛️ Historic Cities & Cultural Landmarks (名城与古迹)', label: '🏛️ 名城古迹' },
+        { key: '🎭 Ethnic Odyssey & Folk Heritage (民族风情与人文)', label: '🎭 民族风情' },
+        { key: '🏔️ Natural Wonders & Island Adventures (山川与海岛)', label: '🏔️ 山川海岛' }
+      ]
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=14').then(reg => reg.update()).catch(() => {});
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!window._swReloaded) {
+          window._swReloaded = true;
+          location.reload();
+        }
+      });
+    }
+
+    function fmtTime(sec) {
+      if (!sec || !isFinite(sec)) return '0:00';
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateProgressUI(pct) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      document.getElementById('trackFill').style.width = `${clamped}%`;
+      document.getElementById('scrubberDot').style.left = `${clamped}%`;
+      document.getElementById('edgeProgressFill').style.width = `${clamped}%`;
+    }
+
+    function syncPlayIcons(isPaused) {
+      const path = isPaused ? PLAY_PATH : PAUSE_PATH;
+      document.getElementById('playSvgIcon').innerHTML = path;
+      document.getElementById('miniPlaySvg').innerHTML = path;
+    }
+
+    function setupPlayerEvents() {
+      const p = document.getElementById('mainVideoPlayer');
+      const curEl = document.getElementById('timeCur');
+      const durEl = document.getElementById('timeDur');
+      const slider = document.getElementById('progressSlider');
+
+      p.addEventListener('play', () => {
+        syncPlayIcons(false);
+        scheduleHideHud();
+      });
+      p.addEventListener('pause', () => {
+        syncPlayIcons(true);
+        showHud(false);
+      });
+      p.addEventListener('timeupdate', () => {
+        curEl.textContent = fmtTime(p.currentTime);
+        if (p.duration && isFinite(p.duration)) {
+          durEl.textContent = fmtTime(p.duration);
+          if (!isScrubbing) {
+            const permil = Math.floor((p.currentTime / p.duration) * 1000);
+            slider.value = permil;
+            updateProgressUI(permil / 10);
+          }
+        }
+      });
+      p.addEventListener('loadedmetadata', () => {
+        if (p.duration && isFinite(p.duration)) {
+          durEl.textContent = fmtTime(p.duration);
+        }
+      });
+    }
+
+    function showHud(autoHide = true) {
+      const hud = document.getElementById('hudOverlay');
+      hud.classList.remove('hidden');
+      clearTimeout(hudTimer);
+      if (autoHide) {
+        scheduleHideHud();
+      }
+    }
+
+    function scheduleHideHud() {
+      clearTimeout(hudTimer);
+      const p = document.getElementById('mainVideoPlayer');
+      if (p && !p.paused) {
+        hudTimer = setTimeout(() => {
+          document.getElementById('hudOverlay').classList.add('hidden');
+        }, 2600);
+      }
+    }
+
+    function triggerRipple(side) {
+      const el = document.getElementById(side === 'left' ? 'rippleLeft' : 'rippleRight');
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 550);
+    }
+
+    function onStageTap(e) {
+      const shell = document.getElementById('playerShell');
+      if (shell.classList.contains('mini-mode')) {
+        toggleMiniMode(false);
+        return;
+      }
+
+      const now = Date.now();
+      const box = document.getElementById('videoBox');
+      const rect = box.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+
+      // YouTube 风格双击左半屏快退10秒，双击右半屏快进10秒
+      if (now - lastTapTime < 280) {
+        if (x < rect.width * 0.42) {
+          seekBy(-10, false);
+          triggerRipple('left');
+        } else if (x > rect.width * 0.58) {
+          seekBy(10, false);
+          triggerRipple('right');
+        } else {
+          togglePlay();
+        }
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      const hud = document.getElementById('hudOverlay');
+      if (hud.classList.contains('hidden')) {
+        showHud(true);
+      } else {
+        hud.classList.add('hidden');
+        clearTimeout(hudTimer);
+      }
+    }
+
+    function toggleMiniMode(toMini) {
+      const shell = document.getElementById('playerShell');
+      if (toMini) {
+        shell.classList.add('mini-mode');
+        document.body.classList.remove('has-top-player');
+      } else {
+        shell.classList.remove('mini-mode');
+        document.body.classList.add('has-top-player');
+        showHud(true);
+      }
+    }
+
+    function onSliderInput(val) {
+      isScrubbing = true;
+      clearTimeout(hudTimer);
+      const num = Number(val);
+      updateProgressUI(num / 10);
+      const p = document.getElementById('mainVideoPlayer');
+      if (p.duration && isFinite(p.duration)) {
+        const target = (num / 1000) * p.duration;
+        document.getElementById('timeCur').textContent = fmtTime(target);
+      }
+    }
+
+    function onSliderChange(val) {
+      const p = document.getElementById('mainVideoPlayer');
+      if (p.duration && isFinite(p.duration)) {
+        p.currentTime = (Number(val) / 1000) * p.duration;
+      }
+      isScrubbing = false;
+      scheduleHideHud();
+    }
+
+    async function init() {
+      setupPlayerEvents();
+      const grid = document.getElementById('videoGrid');
+      grid.innerHTML = '<div style="padding:30px; color:var(--text-muted);">正在加载视频列表...</div>';
+      try {
+        const url = isStaticCloud ? `./data/videos.json?v=15&t=${Date.now()}` : `/api/videos?t=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        catalog = data.videos || [];
+      } catch (e) {
+        console.error(e);
+      }
+      renderSubPills();
+      renderList();
+    }
+
+    function selectCategory(cat) {
+      currentCat = cat;
+      currentSub = 'all';
+      document.querySelectorAll('#mainTabs .main-tab, #bottomNav .b-item').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-cat') === cat);
+      });
+      const titles = {
+        all: '全部视频',
+        planting: '🌱 种植技术',
+        food: '🍲 乡村美食',
+        travelogue: '🌍 CCTV-9 Travelogue'
+      };
+      document.getElementById('listTitle').textContent = titles[cat] || '视频列表';
+      renderSubPills();
+      renderList();
+    }
+
+    function selectSub(subKey) {
+      currentSub = subKey;
+      renderSubPills();
+      renderList();
+    }
+
+    function renderSubPills() {
+      const box = document.getElementById('subPills');
+      const list = subOptions[currentCat] || subOptions.all;
+      box.innerHTML = list.map(item => `
+        <button class="sub-pill ${currentSub === item.key ? 'active' : ''}" onclick="selectSub('${item.key}')">
+          ${item.label}
+        </button>
+      `).join('');
+    }
+
+    function onSearchInput() {
+      const val = document.getElementById('searchInput').value;
+      document.getElementById('searchClearBtn').style.display = val ? 'block' : 'none';
+      renderList();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClearBtn').style.display = 'none';
+      renderList();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function highlightText(text, tokens) {
+      let safe = escapeHtml(text || '');
+      if (!tokens || !tokens.length) return safe;
+      tokens.forEach(tok => {
+        if (!tok) return;
+        const escTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        safe = safe.replace(new RegExp(`(${escTok})`, 'gi'), '<mark class="hl">$1</mark>');
+      });
+      return safe;
+    }
+
+    function buildDescSnippet(v, tokens) {
+      const raw = (v.description || '').trim();
+      if (!raw) return '';
+      if (!tokens || !tokens.length) {
+        return escapeHtml(raw);
+      }
+      const lower = raw.toLowerCase();
+      let firstIdx = -1;
+      for (const tok of tokens) {
+        const idx = lower.indexOf(tok);
+        if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
+          firstIdx = idx;
+        }
+      }
+      let snippet = raw;
+      if (firstIdx > 28) {
+        snippet = '…' + raw.slice(Math.max(0, firstIdx - 14));
+      }
+      return highlightText(snippet, tokens);
+    }
+
+    function renderList() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      let filtered = catalog.filter(v => {
+        if (currentCat !== 'all' && v.main_category !== currentCat) return false;
+        if (currentSub === 'crop_guihua') {
+          if (v.main_category !== 'planting' || !((v.title || '').includes('桂花') || (v.crop_or_dish || '').includes('桂花'))) return false;
+        } else if (currentSub === 'crop_jinyinhua') {
+          if (v.main_category !== 'planting' || !((v.title || '').includes('金银花') || (v.crop_or_dish || '').includes('金银花'))) return false;
+        } else if (currentSub === 'early_trv') {
+          if (v.main_category !== 'travelogue' || (v.publish_date || '') > '2010-12-31') return false;
+        } else if (currentSub === 'yr_2011') {
+          if (!(v.publish_date || '').startsWith('2011')) return false;
+        } else if (currentSub === 'yr_2012') {
+          if (!(v.publish_date || '').startsWith('2012')) return false;
+        } else if (currentSub === 'yr_2013') {
+          const yr = (v.publish_date || '').slice(0, 4);
+          if (yr !== '2013' && yr !== '2014') return false;
+        } else if (currentSub !== 'all' && v.sub_category !== currentSub) {
+          return false;
+        }
+        if (qTokens.length) {
+          const tagsStr = Array.isArray(v.tags) ? v.tags.join(' ') : (v.tags || '');
+          const hay = `${v.title || ''} ${v.crop_or_dish || ''} ${v.sub_category || ''} ${v.publish_date || ''} ${v.description || ''} ${tagsStr}`.toLowerCase();
+          for (const tok of qTokens) {
+            if (!hay.includes(tok)) return false;
+          }
+        }
+        return true;
+      });
+
+      if (currentCat === 'travelogue' || currentSub === 'early_trv') {
+        filtered = filtered.slice().sort((a, b) => (a.publish_date || '').localeCompare(b.publish_date || ''));
+      } else if (currentCat === 'planting' || currentSub === '🌸 绿化苗木与名贵花卉' || currentSub === 'crop_guihua') {
+        filtered = filtered.slice().sort((a, b) => {
+          const pa = a.id === 'cctv-guihua-plant-01' ? 2 : (((a.crop_or_dish || '') === '桂花') ? 1 : 0);
+          const pb = b.id === 'cctv-guihua-plant-01' ? 2 : (((b.crop_or_dish || '') === '桂花') ? 1 : 0);
+          if (pa !== pb) return pb - pa;
+          return (b.publish_date || '').localeCompare(a.publish_date || '');
+        });
+      }
+
+      document.getElementById('countText').textContent = `共 ${filtered.length} 部`;
+      const grid = document.getElementById('videoGrid');
+      if (!filtered.length) {
+        grid.innerHTML = '<div style="padding:30px; color:var(--text-muted);">没有找到匹配的视频</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(v => {
+        const badge = v.main_category === 'planting' ? '🌱 种植' : (v.main_category === 'food' ? '🍲 美食' : '🌍 Travelogue');
+        const activeCls = v.id === currentVideoId ? 'playing' : '';
+        const titleHtml = highlightText(v.title || '', qTokens);
+        const descHtml = buildDescSnippet(v, qTokens);
+        return `
+          <div class="card ${activeCls}" onclick="playVideo('${v.id}')">
+            <div class="thumb">
+              <img src="${v.thumbnail}" alt="" loading="lazy" />
+              <span class="duration">${v.duration || ''}</span>
+            </div>
+            <div class="card-info">
+              <div class="card-title">${titleHtml}</div>
+              ${descHtml ? `<div class="card-desc">${descHtml}</div>` : ''}
+              <div class="card-sub">
+                <span>${badge} · ${highlightText(v.crop_or_dish || '', qTokens)}</span>
+                <span>${v.publish_date || ''}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function playVideo(id) {
+      const v = catalog.find(item => item.id === id);
+      if (!v) return;
+      currentVideoId = id;
+
+      const shell = document.getElementById('playerShell');
+      shell.classList.add('open');
+      shell.classList.remove('mini-mode');
+      document.body.classList.add('has-top-player');
+
+      const titleStr = `${v.title} (${v.publish_date || ''})`;
+      document.getElementById('playerTitle').textContent = titleStr;
+      document.getElementById('miniTitle').textContent = titleStr;
+      updateProgressUI(0);
+      showHud(true);
+
+      loadStream(v.embed_url);
+      renderList();
+    }
+
+    function loadStream(rawUrl) {
+      const player = document.getElementById('mainVideoPlayer');
+      if (currentHls) {
+        currentHls.destroy();
+        currentHls = null;
+      }
+
+      const normalized = (rawUrl || '')
+        .replace('http://hls.cntv.cdn20.com', 'https://hls.cntv.lxdns.com')
+        .replace('https://hls.cntv.cdn20.com', 'https://hls.cntv.lxdns.com');
+
+      let playUrl = normalized;
+      const isM3u8 = playUrl.includes('.m3u8');
+      const isSelfCdn = playUrl.includes('gengwuli.github.io/nongguang-');
+
+      if (isM3u8 && playUrl.startsWith('http') && !isSelfCdn) {
+        if (!isStaticCloud) {
+          playUrl = `/api/hls?url=${encodeURIComponent(playUrl)}`;
+        } else {
+          playUrl = playUrl.replace('/asp/hls/main/', '/asp/hls/1200/').replace('/main.m3u8', '/1200.m3u8');
+        }
+      }
+
+      const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+      if (isM3u8 && isAppleMobile && player.canPlayType('application/vnd.apple.mpegurl')) {
+        player.src = playUrl;
+        player.onerror = function () {
+          if (player.src !== normalized) {
+            player.onerror = null;
+            player.src = normalized;
+            player.load();
+            player.play().catch(() => {});
+          }
+        };
+        player.load();
+        player.play().catch(() => {});
+      } else if (isM3u8 && window.Hls && Hls.isSupported()) {
+        currentHls = new Hls({ enableWorker: true, maxBufferLength: 30 });
+        currentHls.loadSource(playUrl);
+        currentHls.attachMedia(player);
+        currentHls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+        currentHls.on(Hls.Events.ERROR, (ev, data) => {
+          if (data.fatal && playUrl !== normalized) {
+            playUrl = normalized;
+            currentHls.loadSource(normalized);
+          }
+        });
+      } else {
+        player.src = playUrl;
+        player.load();
+        player.play().catch(() => {});
+      }
+    }
+
+    function seekBy(sec, keepHud = true) {
+      const p = document.getElementById('mainVideoPlayer');
+      p.currentTime = Math.max(0, (p.currentTime || 0) + sec);
+      p.play().catch(() => {});
+      triggerRipple(sec < 0 ? 'left' : 'right');
+      if (keepHud) showHud(true);
+    }
+
+    function togglePlay() {
+      const p = document.getElementById('mainVideoPlayer');
+      if (p.paused) {
+        p.play().catch(() => {});
+      } else {
+        p.pause();
+      }
+    }
+
+    function cycleSpeed() {
+      const p = document.getElementById('mainVideoPlayer');
+      speedIdx = (speedIdx + 1) % speeds.length;
+      p.playbackRate = speeds[speedIdx];
+      document.getElementById('speedBtn').textContent = `${speeds[speedIdx]}x`;
+      showHud(true);
+    }
+
+    async function togglePiP() {
+      const p = document.getElementById('mainVideoPlayer');
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else if (p.requestPictureInPicture) await p.requestPictureInPicture();
+        else if (p.webkitSetPresentationMode) p.webkitSetPresentationMode('picture-in-picture');
+      } catch (e) {}
+    }
+
+    function enterFull() {
+      const p = document.getElementById('mainVideoPlayer');
+      const box = document.getElementById('videoBox');
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (p.webkitEnterFullscreen) {
+        p.webkitEnterFullscreen();
+      } else if (box.requestFullscreen) {
+        box.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function closePlayer() {
+      const p = document.getElementById('mainVideoPlayer');
+      p.pause();
+      if (currentHls) {
+        currentHls.destroy();
+        currentHls = null;
+      }
+      const shell = document.getElementById('playerShell');
+      shell.classList.remove('open');
+      shell.classList.remove('mini-mode');
+      document.body.classList.remove('has-top-player');
+      currentVideoId = null;
+      renderList();
+    }
+
+    init();
+  </script>
+</body>
+</html>
